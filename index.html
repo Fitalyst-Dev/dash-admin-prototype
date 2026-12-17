@@ -264,7 +264,7 @@
   /* ---------- Forms ---------- */
   .field { display: flex; flex-direction: column; gap: 6px; }
   .field label, .field .label { font-size: 12px; font-weight: 600; color: var(--text-soft); }
-  .field input[type="text"], .field input[type="email"], .field input[type="password"], .field input[type="url"],
+  .field input[type="text"], .field input[type="email"], .field input[type="password"], .field input[type="url"], .field input[type="number"],
   .field input[type="date"], .field select, .field textarea, .input {
     padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
     background: var(--panel-alt); width: 100%;
@@ -290,6 +290,23 @@
   }
   .segmented button:last-child { border-right: none; }
   .segmented button.active { background: var(--accent-soft); color: var(--accent); }
+  /* link tabs (Messages: Inbox / Sources) */
+  .segmented a {
+    padding: 6px 13px; background: var(--panel-alt); font-size: 12px; font-weight: 600;
+    color: var(--text-soft); border-right: 1px solid var(--border); text-decoration: none;
+  }
+  .segmented a:last-child { border-right: none; }
+  .segmented a.active { background: var(--accent-soft); color: var(--accent); }
+  .sub-tabs { margin: 2px 0 16px; }
+  .source-error { color: var(--danger); font-size: 11.5px; margin-top: 3px; max-width: 46ch; overflow-wrap: anywhere; }
+  .source-reason { color: var(--text-soft); font-size: 11.5px; margin-top: 3px; max-width: 46ch; overflow-wrap: anywhere; }
+  .source-test { font-size: 11.5px; margin-top: 3px; max-width: 46ch; overflow-wrap: anywhere; }
+  .source-test.ok { color: var(--success); }
+  .source-test.bad { color: var(--danger); }
+  .preview-list { display: flex; flex-direction: column; gap: 8px; }
+  .preview-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--panel-alt); }
+  .preview-item strong { font-size: 12.5px; }
+  .preview-item p { margin: 3px 0 0; font-size: 12px; color: var(--text-soft); overflow-wrap: anywhere; }
   .toolbar-count { font-size: 12px; color: var(--text-faint); margin-left: auto; font-variant-numeric: tabular-nums; }
   .bulk-bar {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 12px;
@@ -586,6 +603,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
         Students <span class="nav-count" id="nav-count-students"></span>
       </a>
+      <a class="nav-link" href="#/messages" data-route="messages">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        Messages <span class="nav-count" id="nav-count-messages"></span>
+      </a>
       <a class="nav-link" href="#/events" data-route="events">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
         Events
@@ -665,6 +686,95 @@
     <div class="dialog-foot">
       <button type="button" class="btn" data-close>Cancel</button>
       <button type="submit" class="btn btn-danger" id="confirm-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="compose-dialog" class="wide">
+  <form method="dialog" id="compose-form" novalidate>
+    <div class="dialog-head"><div><h3>New message</h3><p>Posted straight to your students' Dash inbox, exactly like an email from a whitelisted sender.</p></div></div>
+    <div class="dialog-body">
+      <div id="compose-notice"></div>
+      <div class="field">
+        <label for="compose-sender">From</label>
+        <select id="compose-sender"></select>
+        <span class="field-hint">Only staff on the allowed senders list can send.</span>
+      </div>
+      <div class="field">
+        <div class="panel-title-row" style="margin:0;"><span class="label">To</span><span class="toolbar-count" id="compose-count" style="margin-left:0;"></span></div>
+        <div class="toolbar" style="margin-bottom:0;">
+          <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="compose-q" placeholder="Search name or email" autocomplete="off" /></div>
+          <button type="button" class="btn btn-sm" id="compose-all">Select all</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="compose-none">Select none</button>
+        </div>
+        <div class="pick-list" id="compose-list" style="max-height:240px;"></div>
+      </div>
+      <div class="field">
+        <label for="compose-subject">Subject</label>
+        <input type="text" id="compose-subject" maxlength="300" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label for="compose-body">Message</label>
+        <textarea id="compose-body" maxlength="20000" style="min-height:140px; font-family:inherit; font-size:13px;" required></textarea>
+        <span class="field-hint">Plain text. Line breaks are kept.</span>
+      </div>
+      <div class="form-error" id="compose-error" role="alert"></div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="compose-submit">Send</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="source-dialog" class="wide">
+  <form method="dialog" id="source-form" novalidate>
+    <div class="dialog-head"><div><h3 id="source-title">Add source</h3><p id="source-sub">New items from this source are delivered to your students as messages, under the same recipient whitelist as email.</p></div></div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="source-type">Type</label>
+        <select id="source-type"></select>
+      </div>
+      <div class="field">
+        <label for="source-name">Name</label>
+        <input type="text" id="source-name" maxlength="100" autocomplete="off" placeholder="e.g. School news" required />
+        <span class="field-hint">Shown on each message's source badge.</span>
+      </div>
+      <div id="source-fields" style="display:flex; flex-direction:column; gap:14px;"></div>
+      <div id="source-preview-wrap" class="hidden">
+        <div class="toolbar" style="margin-bottom:6px;">
+          <button type="button" class="btn btn-sm" id="source-preview-btn">Preview</button>
+          <span class="field-hint" id="source-preview-hint">Check the feed before saving.</span>
+        </div>
+        <div id="source-preview"></div>
+      </div>
+      <div class="field">
+        <span class="label">Audience</span>
+        <div class="segmented" id="source-audience-mode" style="align-self:flex-start;">
+          <button type="button" data-v="all">All allowed recipients</button>
+          <button type="button" data-v="list">Pick students</button>
+        </div>
+        <span class="field-hint" id="source-audience-hint"></span>
+        <div id="source-audience-picker" class="hidden">
+          <div class="toolbar" style="margin:6px 0 0;">
+            <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="source-q" placeholder="Search name or email" autocomplete="off" /></div>
+            <button type="button" class="btn btn-sm" id="source-all">Select all</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="source-none">Select none</button>
+            <span class="toolbar-count" id="source-count"></span>
+          </div>
+          <div class="pick-list" id="source-list" style="max-height:220px;"></div>
+        </div>
+      </div>
+      <div class="field" id="source-interval-field">
+        <label for="source-interval">Check every (minutes)</label>
+        <input type="number" id="source-interval" min="5" max="1440" step="1" value="15" />
+        <span class="field-hint">5 to 1440 minutes.</span>
+      </div>
+      <div class="form-error" id="source-error" role="alert"></div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="source-submit">Save source</button>
     </div>
   </form>
 </dialog>
@@ -777,6 +887,9 @@ const state = {
   errors: {},             // resource -> message
   messages: null,         // Map _id -> message (roster scoped)
   messagesProgress: null,
+  sources: null,          // configured message sources (RSS, …) for the institute
+  sourceTypes: null,      // GET /message-sources/types (registry metadata)
+  sourcesLoading: false,
   events: null,           // Map studentId -> events[]
   eventsProgress: null,
   observed: {},           // pendingKey -> { status, at }
@@ -788,6 +901,10 @@ const state = {
     pending: new Set(),     // "stu:<email>" / "staff:<email>" rows with a save in flight
     configDraft: null,      // { instId, senders:{add,remove}, recipients:{add,remove} } staged whitelist edits
     configQuery: { senders: "", recipients: "" },
+    msgQuery: "",
+    msgSource: "all",       // Inbox source filter: "all" | "type:<type>" | "src:<sourceId>"
+    compose: { q: "", selected: new Set() },  // compose dialog picker state
+    sourceForm: null,       // Add/Edit source dialog state
   },
 };
 
@@ -1007,7 +1124,8 @@ function loadSession() {
   } catch { /* ignore */ }
 }
 function resetData() {
-  Object.assign(state, { institutes: [], institute: null, blocked: null, students: null, admins: null, errors: {}, messages: null, messagesProgress: null, events: null, eventsProgress: null });
+  Object.assign(state, { institutes: [], institute: null, blocked: null, students: null, admins: null, errors: {}, messages: null, messagesProgress: null, events: null, eventsProgress: null, sources: null, sourcesLoading: false });
+  state.ui.msgSource = "all";
   state.ui.selected = new Set();
   state.ui.configDraft = null;
   state.ui.pending = new Set();
@@ -1079,6 +1197,7 @@ $("login-form").addEventListener("submit", async (e) => {
 $("demo-btn").addEventListener("click", () => {
   state.demo = true;
   state.token = "demo";
+  if (!DEMO.ready) buildDemo(); // build first, otherwise the sample admin is copied as {}
   state.admin = { ...DEMO.admin };
   saveSession();
   enterApp();
@@ -1265,6 +1384,7 @@ function renderTopbar() {
   }
   $("nav-count-staff").textContent = state.institute ? staffRows().filter((r) => r.active).length || "" : "";
   $("nav-count-students").textContent = state.institute ? rosterRows().filter((r) => r.onRoster).length || "" : "";
+  $("nav-count-messages").textContent = state.institute && state.messages ? instituteMessages().length || "" : "";
 }
 
 $("inst-switch").addEventListener("change", async (e) => {
@@ -1286,10 +1406,14 @@ function resetDataKeepList() {
   state.institutes = list;
 }
 
-const ROUTES = { dashboard: renderDashboard, staff: renderStaff, students: renderStudents, events: renderEvents, config: renderConfig, profile: renderProfile, backend: renderBackend };
+const ROUTES = { dashboard: renderDashboard, staff: renderStaff, students: renderStudents, messages: renderMessages, events: renderEvents, config: renderConfig, profile: renderProfile, backend: renderBackend };
 function currentRoute() {
-  const r = (location.hash.replace(/^#\/?/, "").split("?")[0]) || "dashboard";
+  const r = (location.hash.replace(/^#\/?/, "").split("?")[0].split("/")[0]) || "dashboard";
   return ROUTES[r] ? r : "dashboard";
+}
+/** Second path segment, e.g. "sources" for #/messages/sources. */
+function currentSubRoute() {
+  return location.hash.replace(/^#\/?/, "").split("?")[0].split("/")[1] || "";
 }
 function render() {
   if ($("app").classList.contains("hidden")) return;
@@ -1319,7 +1443,7 @@ async function onHashChange() {
   lastHash = location.hash;
   render();
 }
-function routeOf(hash) { return ((hash || "").replace(/^#\/?/, "").split("?")[0]) || "dashboard"; }
+function routeOf(hash) { return ((hash || "").replace(/^#\/?/, "").split("?")[0].split("/")[0]) || "dashboard"; }
 window.addEventListener("hashchange", onHashChange);
 window.addEventListener("beforeunload", (e) => { if (configChangeCount() > 0) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -1353,6 +1477,9 @@ $("main").addEventListener("click", (e) => {
   const act = b.dataset.empty;
   if (act === "add-staff") openStaffDialog(null);
   if (act === "add-students") $("stu-add")?.click();
+  if (act === "compose-message") openCompose();
+  if (act === "add-source") openSourceDialog(null);
+  if (act === "clear-messages") { state.ui.msgQuery = ""; state.ui.msgSource = "all"; renderMessages(); }
   if (act === "clear-staff") { state.ui.staffQuery = ""; state.ui.staffFilter = "all"; renderStaff(); }
   if (act === "clear-students") { state.ui.studentQuery = ""; state.ui.studentFilter = "all"; renderStudents(); }
   if (act === "clear-senders" || act === "clear-recipients") { state.ui.configQuery[act.slice(6)] = ""; renderConfig(); }
@@ -1603,6 +1730,7 @@ function reportLabel(v) {
 }
 
 async function loadMessages() {
+  if (!state.sources && !state.sourcesLoading) loadSources();
   const students = rosterStudentsWithAccounts();
   state.messagesProgress = { done: 0, total: students.length };
   const all = new Map();
@@ -1625,20 +1753,36 @@ async function loadMessages() {
       const sub = $("kpi-messages-sub");
       if (sub) sub.textContent = `Counting… ${done}/${total} students`;
     }
+    if (currentRoute() === "messages") {
+      const p = $("msg-progress");
+      if (p) p.textContent = `Loading… ${done}/${total} students`;
+    }
   });
   if (forbidden) reportError(forbidden, "read student messages");
+  // keep anything sent from this console while the loader was running
+  (state.messages ? [...state.messages.values()] : []).forEach((m) => { if (!all.has(String(m._id))) all.set(String(m._id), m); });
   state.messages = all;
   state.messagesProgress = null;
+  renderTopbar();
   if (currentRoute() === "dashboard") renderDashboard();
+  if (currentRoute() === "messages") renderMessages();
+}
+
+/** Messages from this institute's staff (the same set the dashboard counts). */
+function instituteMessages() {
+  if (!state.messages || !state.institute) return [];
+  const inst = state.institute;
+  const staffEmails = new Set([...(inst.allowedSenders || []), ...(inst.staff || []), ...Object.keys(getInactiveStaff())].map(lower));
+  const sourceIds = new Set((state.sources || []).map((src) => String(src._id)));
+  return [...state.messages.values()].filter((m) => (m.sourceId && sourceIds.has(String(m.sourceId)))
+    || !staffEmails.size || staffEmails.has(lower(m.senderEmail)));
 }
 
 function messageStats() {
   const out = { total: 0, last30: 0, deliveries: 0, weekly: [], recent: [], senders: [] };
   if (!state.messages || !state.institute) return out;
-  const inst = state.institute;
-  const staffEmails = new Set([...(inst.allowedSenders || []), ...(inst.staff || []), ...Object.keys(getInactiveStaff())].map(lower));
   const roster = new Set(rosterRows().map((r) => r.email));
-  const msgs = [...state.messages.values()].filter((m) => !staffEmails.size || staffEmails.has(lower(m.senderEmail)));
+  const msgs = instituteMessages();
   const now = Date.now();
   const startOfWeek = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
   const thisWeek = startOfWeek(now);
@@ -1678,11 +1822,652 @@ function recentMessagesHtml(list) {
   return list.map((m) => {
     const reach = (m.recipients || []).filter((r) => roster.has(lower(r))).length;
     return `<div class="list-item">
-      <div style="min-width:0;"><div class="t">${escapeHtml(m.subject || "(no subject)")}</div><div class="s">${escapeHtml(m.senderEmail || "unknown sender")} · ${plural(reach, "student")}</div></div>
+      <div style="min-width:0;"><div class="t">${escapeHtml(m.subject || "(no subject)")}</div><div class="s">${escapeHtml(m.senderEmail || messageFrom(m).name || "unknown sender")} · ${plural(reach, "student")}</div></div>
       <div class="s" style="white-space:nowrap;">${fmtDateTime(unixToMs(m.timestamp))}</div>
     </div>`;
   }).join("");
 }
+
+/* =====================================================================
+   MESSAGES — list, detail and compose (POST /email2messages/admin/send)
+   ===================================================================== */
+const ICON_MAIL_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>`;
+
+function studentByEmail() {
+  return new Map((state.students || []).map((s) => [lower(s.email), s]));
+}
+function senderName(email) {
+  const e = lower(email);
+  return staffRows().find((r) => r.email === e)?.name || (state.admins || []).find((a) => lower(a.email) === e)?.name || "";
+}
+/** Reach = recipients on the roster; seen = those of them in seenBy. */
+function messageReach(m, roster = new Set(rosterRows().map((r) => r.email))) {
+  const reached = (m.recipients || []).map(lower).filter((r) => roster.has(r));
+  const seen = new Set((m.seenBy || []).map(lower));
+  return { reached: reached.length, seen: reached.filter((r) => seen.has(r)).length };
+}
+const ICON_FEED_SM = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
+const BUILT_IN_SOURCE_LABELS = { email: "Email", admin: "Admin", rss: "RSS feed" };
+
+function sourceTypeLabel(type) {
+  return (state.sourceTypes || []).find((t) => t.type === type)?.label || BUILT_IN_SOURCE_LABELS[type] || type;
+}
+function sourceById(id) {
+  return id ? (state.sources || []).find((s) => String(s._id) === String(id)) : null;
+}
+/** Badge for where a message came from: Email, Admin, or a configured source ("RSS feed · School news"). */
+const sourcePill = (m) => {
+  const type = m.source || "email";
+  if (type === "email") return `<span class="pill pill-muted">${ICON_MAIL_SM} Email</span>`;
+  if (type === "admin") return `<span class="pill pill-accent">Admin</span>`;
+  const src = sourceById(m.sourceId);
+  return `<span class="pill pill-pending">${ICON_FEED_SM} ${escapeHtml(sourceTypeLabel(type))}${src ? ` · ${escapeHtml(src.name)}` : ""}</span>`;
+};
+/** Display name and address of who a message is from (feeds have no sender address). */
+function messageFrom(m) {
+  if (m.senderEmail) return { name: senderName(m.senderEmail) || m.senderEmail.split("@")[0], email: m.senderEmail };
+  const src = sourceById(m.sourceId);
+  return { name: src?.name || m.from || sourceTypeLabel(m.source || "email"), email: m.from && m.from !== src?.name ? m.from : "" };
+}
+/** Keys a message matches in the Inbox source filter. */
+const messageSourceKeys = (m) => [`type:${m.source || "email"}`, ...(m.sourceId ? [`src:${m.sourceId}`] : [])];
+
+function messagesTabsHtml(active) {
+  return `<div class="segmented sub-tabs" role="tablist" aria-label="Messages views">
+    <a role="tab" href="#/messages" class="${active === "inbox" ? "active" : ""}" aria-selected="${active === "inbox"}">Inbox</a>
+    <a role="tab" href="#/messages/sources" class="${active === "sources" ? "active" : ""}" aria-selected="${active === "sources"}">Sources${state.sources ? ` <span class="muted">${fmtInt(state.sources.length)}</span>` : ""}</a>
+  </div>`;
+}
+
+function renderMessages() {
+  if (currentSubRoute() === "sources") return renderSources();
+  if (!state.sources && !state.sourcesLoading) loadSources();
+  const loading = !state.messages;
+  if (loading && !state.messagesProgress) loadMessages();
+  const roster = new Set(rosterRows().map((r) => r.email));
+  const all = instituteMessages().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  // filter options: every type and configured source present in the list
+  const typeKeys = uniq(all.map((m) => m.source || "email"));
+  const srcKeys = uniq(all.filter((m) => m.sourceId).map((m) => String(m.sourceId)));
+  const options = [
+    ...typeKeys.map((t) => ({ v: `type:${t}`, label: sourceTypeLabel(t) })),
+    ...srcKeys.map((id) => ({ v: `src:${id}`, label: `${sourceTypeLabel(sourceById(id)?.type || "rss")}: ${sourceById(id)?.name || "removed source"}` })),
+  ];
+  if (state.ui.msgSource !== "all" && !options.some((o) => o.v === state.ui.msgSource)) state.ui.msgSource = "all";
+  const srcFilter = state.ui.msgSource;
+
+  const q = lower(state.ui.msgQuery);
+  const rows = all.filter((m) => (srcFilter === "all" || messageSourceKeys(m).includes(srcFilter)) && (!q
+    || lower(m.subject).includes(q) || lower(m.senderEmail).includes(q) || lower(m.from).includes(q)
+    || lower(senderName(m.senderEmail)).includes(q) || (m.recipients || []).some((r) => lower(r).includes(q))));
+  const skRows = Array.from({ length: 6 }, (_, i) => `<tr>${[`${50 + ((i * 13) % 35)}%`, "70%", "40%", "40%", "60%", "50%"].map((w) => `<td><div class="sk" style="width:${w};height:12px"></div></td>`).join("")}</tr>`).join("");
+  const filtered = q || srcFilter !== "all";
+
+  $("main").innerHTML = `
+    <div class="page-head">
+      <div><h1>Messages</h1><p>Messages your students received: emailed in by staff, posted here, or delivered from a feed on the Sources tab. Every source follows the same recipient whitelist.</p></div>
+      <div class="page-actions"><button class="btn btn-primary" id="msg-new">+ New message</button></div>
+    </div>
+    ${messagesTabsHtml("inbox")}
+    ${state.demo ? "" : pendingNote(["stats"], "Messages are gathered in the browser, one request per student.")}
+    <div class="panel">
+      <div class="toolbar">
+        <div class="search">${ICON_SEARCH}<input type="text" id="msg-q" placeholder="Search subject, sender or recipient" value="${escapeHtml(state.ui.msgQuery)}" /></div>
+        <select id="msg-source" class="input" style="width:auto; max-width:260px;" aria-label="Filter by source">
+          <option value="all">All sources</option>
+          ${options.map((o) => `<option value="${escapeHtml(o.v)}" ${o.v === srcFilter ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
+        </select>
+        <span class="toolbar-count" id="msg-progress">${loading ? (state.messagesProgress ? `Loading… ${state.messagesProgress.done}/${state.messagesProgress.total} students` : "Loading…") : `${fmtInt(rows.length)} of ${fmtInt(all.length)}`}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Subject</th><th>From</th><th class="r">Students</th><th class="r">Seen</th><th>Sent</th><th>Source</th></tr></thead>
+          <tbody>
+            ${loading ? skRows : rows.length ? rows.map((m) => {
+              const { reached, seen } = messageReach(m, roster);
+              const from = messageFrom(m);
+              return `<tr data-msg="${escapeHtml(String(m._id))}" style="cursor:pointer;" tabindex="0">
+                <td style="max-width:320px;"><strong style="font-weight:600;">${escapeHtml(m.subject || "(no subject)")}</strong>
+                  <div class="muted" style="font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml((m.textBody || "").slice(0, 140))}</div></td>
+                <td><div class="person-text"><strong>${escapeHtml(from.name || "unknown")}</strong><span>${escapeHtml(from.email)}</span></div></td>
+                <td class="r num">${fmtInt(reached)}</td>
+                <td class="r num">${reached ? `${fmtInt(seen)} <span class="muted">(${fmtPct(seen / reached)})</span>` : "—"}</td>
+                <td class="soft num" style="font-size:12px; white-space:nowrap;">${fmtDateTime(unixToMs(m.timestamp))}</td>
+                <td>${sourcePill(m)}</td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="6">${all.length && filtered
+              ? emptyState({ icon: "search", title: "No messages match your filters", actions: `<button class="btn btn-sm" data-empty="clear-messages">Clear filters</button>` })
+              : emptyState({ icon: "inbox", title: "No messages yet", text: "Messages show up here when whitelisted staff email your students, when you post one, or when a source delivers one.", actions: `<button class="btn btn-sm btn-primary" data-empty="compose-message">+ New message</button>` })}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $("msg-new").onclick = () => openCompose();
+  $("msg-source").onchange = (e) => { state.ui.msgSource = e.target.value; renderMessages(); };
+  $("msg-q").oninput = (e) => { state.ui.msgQuery = e.target.value; const p = e.target.selectionStart; renderMessages(); $("msg-q").focus(); $("msg-q").setSelectionRange(p, p); };
+  $("main").querySelectorAll("tr[data-msg]").forEach((tr) => {
+    const open = () => openMessageDetail(state.messages.get(tr.dataset.msg));
+    tr.onclick = open;
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  });
+}
+
+function openMessageDetail(m) {
+  if (!m) return;
+  const byEmail = studentByEmail();
+  const roster = new Set(rosterRows().map((r) => r.email));
+  const seen = new Set((m.seenBy || []).map(lower));
+  const recipients = uniq((m.recipients || []).map(lower)).sort((a, b) => Number(seen.has(b)) - Number(seen.has(a)) || a.localeCompare(b));
+  const { reached, seen: seenCount } = messageReach(m, roster);
+  const from = messageFrom(m);
+  $("detail-title").textContent = m.subject || "(no subject)";
+  $("detail-sub").textContent = `${from.name}${from.email && from.email !== from.name ? ` · ${from.email}` : ""} · ${fmtDateTime(unixToMs(m.timestamp))}`;
+  $("detail-body").innerHTML = `
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">${sourcePill(m)}
+      <span class="pill pill-muted">${plural(reached, "student")}</span>
+      <span class="pill ${seenCount ? "pill-success" : "pill-muted"}"><span class="pill-dot"></span>${fmtInt(seenCount)} seen</span>
+      ${/^https?:\/\//i.test(m.link || "") ? `<a class="btn btn-sm btn-ghost" href="${escapeHtml(m.link)}" target="_blank" rel="noopener noreferrer">Open original</a>` : ""}</div>
+    <div class="panel" style="margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; line-height:1.55;">${escapeHtml(m.textBody || "(no text)")}</div>
+    <div><div class="panel-title" style="margin-bottom:6px;">Recipients</div>
+      <div class="pick-list" style="max-height:260px;">${recipients.map((r) => {
+        const s = byEmail.get(r);
+        return `<div class="pick-row" style="cursor:default;">
+          <div class="person">${avatarHtml(s || { email: r }, 28)}<div class="person-text"><strong>${escapeHtml(s?.name || r.split("@")[0])}</strong><span>${escapeHtml(r)}</span></div></div>
+          <span class="pick-flags">${roster.has(r) ? "" : `<span class="pill pill-warning">Not on roster</span>`}${s ? "" : `<span class="pill pill-muted">Not signed up</span>`}
+            ${seen.has(r) ? `<span class="pill pill-success"><span class="pill-dot"></span>Seen</span>` : `<span class="pill pill-muted">Not seen</span>`}</span>
+        </div>`;
+      }).join("") || `<div class="empty" style="padding:14px;">No recipients.</div>`}</div>
+    </div>`;
+  $("detail-dialog").showModal();
+}
+
+/* ---- Compose ---- */
+function composeSenders() {
+  const names = new Map(staffRows().map((r) => [r.email, r.name]));
+  return uniq((state.institute?.allowedSenders || []).map(lower)).filter(Boolean)
+    .map((email) => ({ email, name: names.get(email) || "" }))
+    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+}
+function composeRecipients() {
+  const byEmail = studentByEmail();
+  const roster = new Set((state.institute?.allStudents || []).map(lower));
+  return uniq((state.institute?.allowedRecipients || []).map(lower)).filter(Boolean).map((email) => {
+    const s = byEmail.get(email);
+    return { email, student: s || null, name: s?.name || email.split("@")[0], onRoster: roster.has(email) };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+function composeFiltered() {
+  const q = lower(state.ui.compose.q);
+  return composeRecipients().filter((r) => !q || r.email.includes(q) || lower(r.name).includes(q));
+}
+function renderComposeList() {
+  const c = state.ui.compose;
+  const all = composeRecipients();
+  const rows = composeFiltered();
+  $("compose-count").textContent = `${fmtInt(c.selected.size)} of ${fmtInt(all.length)} selected`;
+  $("compose-list").innerHTML = rows.length ? rows.map((r) => `
+    <label class="pick-row">
+      <input type="checkbox" data-email="${escapeHtml(r.email)}" ${c.selected.has(r.email) ? "checked" : ""} aria-label="${escapeHtml(r.email)}" />
+      <div class="person">${avatarHtml(r.student || { email: r.email }, 28)}<div class="person-text"><strong>${escapeHtml(r.name)}</strong><span>${escapeHtml(r.email)}</span></div></div>
+      <span class="pick-flags">${r.onRoster ? "" : `<span class="pill pill-warning">Not on roster</span>`}${r.student ? "" : `<span class="pill pill-muted" title="The message is stored and appears once they sign up">Not signed up</span>`}</span>
+    </label>`).join("")
+    : `<div class="empty" style="padding:14px;">${all.length ? "No students match your search." : "No students can receive messages yet."}</div>`;
+}
+
+function openCompose() {
+  if (!state.institute) return;
+  const senders = composeSenders();
+  const recipients = composeRecipients();
+  const me = lower(state.admin?.email);
+  state.ui.compose = { q: "", selected: new Set() };
+  $("compose-form").reset();
+  $("compose-error").textContent = "";
+  $("compose-sender").innerHTML = senders.map((s) =>
+    `<option value="${escapeHtml(s.email)}" ${s.email === me ? "selected" : ""}>${escapeHtml(s.name ? `${s.name} (${s.email})` : s.email)}</option>`).join("");
+  $("compose-sender").disabled = !senders.length;
+
+  const missing = [];
+  if (!senders.length) missing.push("No staff can send yet: the allowed senders list is empty.");
+  if (!recipients.length) missing.push("No students can receive messages yet: the allowed recipients list is empty.");
+  $("compose-notice").innerHTML = missing.length
+    ? `<div class="note note-warn">${ICON_WARN}<div>${missing.map(escapeHtml).join("<br>")} <a href="#/config" data-compose-config>Open Config</a> to set up the whitelist.</div></div>` : "";
+  const cfg = $("compose-notice").querySelector("[data-compose-config]");
+  if (cfg) cfg.onclick = () => $("compose-dialog").close();
+  $("compose-submit").disabled = !senders.length || !recipients.length;
+
+  renderComposeList();
+  $("compose-dialog").showModal();
+  (senders.length && recipients.length ? $("compose-q") : $("compose-dialog").querySelector("[data-close]")).focus();
+}
+
+$("compose-q").addEventListener("input", (e) => { state.ui.compose.q = e.target.value; renderComposeList(); });
+$("compose-list").addEventListener("change", (e) => {
+  const box = e.target.closest("input[data-email]");
+  if (!box) return;
+  box.checked ? state.ui.compose.selected.add(box.dataset.email) : state.ui.compose.selected.delete(box.dataset.email);
+  renderComposeList();
+});
+$("compose-all").addEventListener("click", () => { composeFiltered().forEach((r) => state.ui.compose.selected.add(r.email)); renderComposeList(); });
+$("compose-none").addEventListener("click", () => { composeFiltered().forEach((r) => state.ui.compose.selected.delete(r.email)); renderComposeList(); });
+
+$("compose-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const err = $("compose-error");
+  const senderEmail = $("compose-sender").value;
+  const recipients = [...state.ui.compose.selected];
+  const subject = $("compose-subject").value.trim();
+  const body = $("compose-body").value.trim();
+  if (!senderEmail) { err.textContent = "Choose who the message is from."; return; }
+  if (!recipients.length) { err.textContent = "Select at least one student."; return; }
+  if (!subject) { err.textContent = "Add a subject."; $("compose-subject").focus(); return; }
+  if (!body) { err.textContent = "Write a message."; $("compose-body").focus(); return; }
+  err.textContent = "";
+  withBusy($("compose-submit"), async () => {
+    try {
+      const res = await api("/email2messages/admin/send", { method: "POST", body: { instituteId: state.institute._id, senderEmail, recipients, subject, body } });
+      const { skippedRecipients = [], ...saved } = res.data || {};
+      if (state.messages && saved._id) state.messages.set(String(saved._id), saved);
+      $("compose-dialog").close();
+      const sent = (saved.recipients || []).length;
+      toast(`Message sent to ${plural(sent, "student")}.${skippedRecipients.length ? ` Skipped ${plural(skippedRecipients.length, "address", "addresses")} not on the recipient whitelist: ${skippedRecipients.join(", ")}.` : ""}`, skippedRecipients.length ? "pending" : "success", 7000);
+      renderTopbar();
+      if (currentRoute() === "messages") renderMessages();
+      if (currentRoute() === "dashboard") renderDashboard();
+    } catch (ex) {
+      // 400/403 from this endpoint are whitelist answers (sender or recipients not allowed), not missing backend support.
+      // Exception: on the real server an institute_admin is refused by role (403) before the whitelist is checked.
+      const whitelistAnswer = ex instanceof ApiError && (ex.status === 400 || (ex.status === 403 && (state.demo || state.admin?.role !== "institute_admin")));
+      err.textContent = whitelistAnswer ? ex.message : describeError(ex, "send messages").msg;
+    }
+  });
+});
+
+/* =====================================================================
+   MESSAGE SOURCES — Messages › Sources (GET/POST/PATCH/DELETE /message-sources)
+   Type-specific form fields come from GET /message-sources/types, so a new
+   source type on the server shows up here with no change to this page.
+   ===================================================================== */
+const BUILT_IN_SOURCE_NOTES = {
+  email: "Whitelisted staff email the Dash inbox; each email becomes a message.",
+  admin: "Messages posted from this console with New message.",
+};
+
+async function loadSources() {
+  if (!state.institute) return;
+  const instId = state.institute._id;
+  state.sourcesLoading = true;
+  try {
+    const [types, list] = await Promise.all([
+      state.sourceTypes ? Promise.resolve({ data: state.sourceTypes }) : api("/message-sources/types"),
+      api(`/message-sources?instituteId=${encodeURIComponent(instId)}`),
+    ]);
+    if (state.institute?._id !== instId) return;
+    state.sourceTypes = types.data || [];
+    state.sources = list.data || [];
+    delete state.errors.sources;
+  } catch (err) {
+    if (state.institute?._id !== instId) return;
+    state.sources = state.sources || [];
+    state.errors.sources = describeError(err, "manage message sources").msg;
+  } finally {
+    state.sourcesLoading = false;
+  }
+  renderTopbar();
+  if (currentRoute() === "messages") renderMessages();
+  if (currentRoute() === "dashboard" && state.messages) renderDashboard();
+}
+
+const sourceTypeInfo = (type) => (state.sourceTypes || []).find((t) => t.type === type);
+const configurableSourceTypes = () => (state.sourceTypes || []).filter((t) => t.configurable);
+
+function sourceStatusPill(src) {
+  if (!src.isActive) return `<span class="pill pill-muted">Disabled</span>${src.inactiveReason ? `<div class="source-reason">${escapeHtml(src.inactiveReason)}</div>` : ""}`;
+  if (src.lastError) return `<span class="pill pill-danger"><span class="pill-dot"></span>Failing</span>`;
+  return `<span class="pill pill-success"><span class="pill-dot"></span>Active</span>`;
+}
+function sourceAudienceText(src) {
+  return src.audience?.mode === "list"
+    ? `${plural((src.audience.recipients || []).length, "picked student")}`
+    : "All allowed recipients";
+}
+/** The last test (Test button or an enable), e.g. "✓ Feed works · 9 Dec, 10:02". */
+function sourceTestLine(src) {
+  const t = src.lastTestResult;
+  if (!t) return "";
+  const when = t.testedAt ? ` · ${fmtDateTime(unixToMs(t.testedAt))}` : "";
+  return t.ok
+    ? `<div class="source-test ok">✓ Test passed${escapeHtml(when)}</div>`
+    : `<div class="source-test bad">✗ Test failed: ${escapeHtml(t.reason || "unknown reason")}${escapeHtml(when)}</div>`;
+}
+/** One line describing the source's settings, e.g. its feed URL. */
+function sourceConfigSummary(src) {
+  const fields = sourceTypeInfo(src.type)?.fields || [];
+  const first = fields.map((f) => src.config?.[f.name]).find((v) => v !== undefined && v !== "");
+  return first !== undefined ? String(first) : "";
+}
+
+function renderSources() {
+  if (!state.sources && !state.sourcesLoading) loadSources();
+  const loading = !state.sources;
+  const types = state.sourceTypes || [];
+  const builtIns = types.length ? types.filter((t) => !t.configurable) : [{ type: "email", label: "Email" }, { type: "admin", label: "Admin" }];
+  const canAdd = configurableSourceTypes().length > 0;
+  const sources = [...(state.sources || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const skRows = Array.from({ length: 3 }, () => `<tr>${["60%", "40%", "40%", "50%", "30%", "70%"].map((w) => `<td><div class="sk" style="width:${w};height:12px"></div></td>`).join("")}</tr>`).join("");
+
+  $("main").innerHTML = `
+    <div class="page-head">
+      <div><h1>Messages</h1><p>Every way messages reach your students. Add a feed and each new item is delivered as a message to the audience you choose, limited to the allowed recipients list.</p></div>
+      <div class="page-actions"><button class="btn btn-primary" id="src-add" ${canAdd ? "" : "disabled"}>+ Add source</button></div>
+    </div>
+    ${messagesTabsHtml("sources")}
+    ${state.errors.sources ? errorNote(`Couldn't load message sources. ${state.errors.sources}`) : ""}
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Source</th><th>Type</th><th>Status</th><th>Last checked</th><th class="r">Delivered</th><th class="r">Actions</th></tr></thead>
+          <tbody>
+            ${builtIns.map((t) => `
+              <tr>
+                <td><strong style="font-weight:600;">${escapeHtml(t.label)}</strong><div class="muted" style="font-size:11.5px;">${escapeHtml(BUILT_IN_SOURCE_NOTES[t.type] || "Built-in source.")}</div></td>
+                <td>${t.type === "email" ? `<span class="pill pill-muted">${ICON_MAIL_SM} Email</span>` : t.type === "admin" ? `<span class="pill pill-accent">Admin</span>` : `<span class="pill pill-muted">${escapeHtml(t.label)}</span>`}</td>
+                <td><span class="pill pill-muted">Built in</span></td>
+                <td class="soft">—</td><td class="r soft">—</td>
+                <td class="r soft" style="font-size:12px;">Always on</td>
+              </tr>`).join("")}
+            ${loading ? skRows : sources.map((src) => {
+              const info = sourceTypeInfo(src.type);
+              const summary = sourceConfigSummary(src);
+              const pullable = info?.mode === "pull";
+              const testable = Boolean(info?.hasPreview);
+              return `<tr data-src="${escapeHtml(String(src._id))}" class="${pendingClass(`src:${src._id}`)}">
+                <td style="max-width:340px;"><strong style="font-weight:600;">${escapeHtml(src.name)}</strong>
+                  ${summary ? `<div class="muted mono" style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(summary)}">${escapeHtml(summary)}</div>` : ""}
+                  <div class="muted" style="font-size:11.5px;">${escapeHtml(sourceAudienceText(src))}${pullable ? ` · every ${plural(src.pollIntervalMinutes || 15, "minute")}` : ""}</div></td>
+                <td><span class="pill pill-pending">${ICON_FEED_SM} ${escapeHtml(info?.label || src.type)}</span></td>
+                <td>${sourceStatusPill(src)}${src.lastError && src.lastError !== src.inactiveReason ? `<div class="source-error">${escapeHtml(src.lastError)}</div>` : ""}${sourceTestLine(src)}</td>
+                <td class="soft num" style="font-size:12px; white-space:nowrap;">${src.lastRunAt ? fmtDateTime(unixToMs(src.lastRunAt)) : "Not yet"}</td>
+                <td class="r num">${fmtInt(src.deliveredCount || 0)}</td>
+                <td><div class="row-actions" style="align-items:center;">
+                  <label class="switch" title="${src.isActive ? "Disable" : "Enable"}"><input type="checkbox" data-act="toggle" ${src.isActive ? "checked" : ""} aria-label="Active" /><span class="track"></span></label>
+                  ${testable ? `<button class="btn btn-sm btn-ghost" data-act="test" title="Check the feed works now; delivers nothing">Test</button>` : ""}
+                  ${pullable ? `<button class="btn btn-sm btn-ghost" data-act="poll" ${src.isActive ? "" : `disabled title="Enable the source first"`}>Check now</button>` : ""}
+                  <button class="btn btn-sm btn-ghost" data-act="edit">Edit</button>
+                  <button class="btn btn-sm btn-ghost btn-danger" data-act="delete">Delete</button>
+                </div></td>
+              </tr>`;
+            }).join("")}
+            ${!loading && !sources.length ? `<tr><td colspan="6">${emptyState({ icon: "inbox", title: "No feeds yet",
+              text: canAdd ? "Add an RSS or Atom feed and its new posts are delivered to your students." : "This server has no source types you can add yet.",
+              actions: canAdd ? `<button class="btn btn-sm btn-primary" data-empty="add-source">+ Add source</button>` : "" })}</td></tr>` : ""}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $("src-add").onclick = () => openSourceDialog(null);
+  $("main").querySelectorAll("tr[data-src]").forEach((tr) => {
+    const src = () => (state.sources || []).find((s) => String(s._id) === tr.dataset.src);
+    tr.querySelectorAll("[data-act]").forEach((el) => {
+      const act = el.dataset.act;
+      if (act === "toggle") el.onchange = (e) => toggleSource(src(), e.target.checked, e.target);
+      if (act === "poll") el.onclick = () => withBusy(el, () => pollSourceNow(src()));
+      if (act === "test") el.onclick = () => withBusy(el, () => testSource(src()));
+      if (act === "edit") el.onclick = () => openSourceDialog(src());
+      if (act === "delete") el.onclick = () => deleteSource(src());
+    });
+  });
+}
+
+function upsertSource(saved) {
+  if (!saved?._id) return;
+  const { notAllowedRecipients, ...src } = saved;
+  void notAllowedRecipients;
+  const list = state.sources || [];
+  const i = list.findIndex((s) => String(s._id) === String(src._id));
+  if (i >= 0) list[i] = { ...list[i], ...src }; else list.unshift(src);
+  state.sources = list;
+}
+const sourceErrorText = (ex, feature) => (ex instanceof ApiError && ex.status === 400 ? ex.message : describeError(ex, feature).msg);
+
+async function toggleSource(src, active, input) {
+  if (!src) return;
+  const key = `src:${src._id}`;
+  setPending([key], true); if (input) input.disabled = true;
+  try {
+    const res = await api(`/message-sources/${src._id}`, { method: "PATCH", body: { isActive: active } });
+    upsertSource(res.data);
+    toast(`${src.name} ${active ? "enabled" : "disabled"}.`, "success");
+  } catch (ex) {
+    // enabling runs a test first; a 400 carries its reason and the source stays off
+    toast(active && ex instanceof ApiError && ex.status === 400
+      ? `${src.name} was not enabled: ${ex.message}`
+      : sourceErrorText(ex, "manage message sources"), "error", 8000);
+    if (active) loadSources();
+  } finally {
+    setPending([key], false);
+    if (currentRoute() === "messages") renderMessages();
+  }
+}
+
+async function pollSourceNow(src) {
+  if (!src) return;
+  try {
+    const res = await api(`/message-sources/${src._id}/poll`, { method: "POST" });
+    const out = res.data || {};
+    if (out.ok) {
+      toast(out.delivered ? `${src.name}: delivered ${plural(out.delivered, "new message")}.` : `${src.name}: nothing new.`, "success");
+    } else {
+      toast(`${src.name}: ${out.error || "the check failed"}`, "error", 7000);
+    }
+    await loadSources();
+    if (out.delivered) loadMessages();
+  } catch (ex) {
+    toast(ex instanceof ApiError && ex.status === 409 ? `${src.name} is already being checked.` : sourceErrorText(ex, "check a message source"), "error");
+  }
+}
+
+async function testSource(src) {
+  if (!src) return;
+  try {
+    const res = await api(`/message-sources/${src._id}/test`, { method: "POST" });
+    const out = res.data || {};
+    upsertSource({ _id: src._id, lastTestedAt: out.testedAt, lastTestResult: { ok: out.ok, code: out.code, reason: out.reason, testedAt: out.testedAt } });
+    if (out.ok) {
+      const n = out.preview?.items?.length || 0;
+      const title = out.preview?.title ? `"${out.preview.title}"` : "The feed";
+      toast(`${src.name}: test passed. ${title} has ${plural(n, "recent item")}.${src.isActive ? "" : " You can enable it now."}`, "success", 7000);
+    } else {
+      toast(`${src.name}: test failed. ${out.reason || "Unknown reason."}`, "error", 9000);
+    }
+  } catch (ex) {
+    toast(sourceErrorText(ex, "test a message source"), "error");
+  }
+  if (currentRoute() === "messages") renderMessages();
+}
+
+async function deleteSource(src) {
+  if (!src) return;
+  const ok = await confirmDialog(`Delete "${src.name}"?`, "It stops being checked. Messages it already delivered stay with your students.", "Delete");
+  if (!ok) return;
+  try {
+    await api(`/message-sources/${src._id}`, { method: "DELETE" });
+    state.sources = (state.sources || []).filter((s) => String(s._id) !== String(src._id));
+    toast(`Deleted ${src.name}.`, "success");
+  } catch (ex) {
+    toast(sourceErrorText(ex, "manage message sources"), "error");
+  }
+  if (currentRoute() === "messages") renderMessages();
+}
+
+/* ---- Add / Edit source dialog ---- */
+function openSourceDialog(src) {
+  const types = configurableSourceTypes();
+  if (!types.length) { toast("No source types can be added on this server yet.", "error"); return; }
+  const editing = Boolean(src);
+  state.ui.sourceForm = {
+    id: src?._id || null,
+    type: src?.type || types[0].type,
+    mode: src?.audience?.mode === "list" ? "list" : "all",
+    selected: new Set((src?.audience?.recipients || []).map(lower)),
+    q: "",
+  };
+  $("source-form").reset();
+  $("source-title").textContent = editing ? `Edit ${src.name}` : "Add source";
+  $("source-sub").textContent = editing
+    ? (src.isActive
+      ? "Changing the settings of an active source tests them first; a failing test keeps the old settings."
+      : "This source is disabled. Save your changes, then Test it and switch it on.")
+    : "New sources are saved disabled. After saving, click Test, then switch the source on. New items are delivered under the same recipient whitelist as email.";
+  $("source-type").innerHTML = types.map((t) => `<option value="${escapeHtml(t.type)}" ${t.type === state.ui.sourceForm.type ? "selected" : ""}>${escapeHtml(t.label)}</option>`).join("");
+  $("source-type").disabled = editing;
+  $("source-name").value = src?.name || "";
+  $("source-interval").value = String(src?.pollIntervalMinutes || 15);
+  $("source-q").value = "";
+  $("source-error").textContent = "";
+  $("source-submit").textContent = editing ? "Save changes" : "Add source";
+  renderSourceTypeParts(src?.config || {});
+  renderSourceAudience();
+  $("source-dialog").showModal();
+  $("source-name").focus();
+}
+
+/** Fields, preview and interval for the chosen type (from GET /message-sources/types). */
+function renderSourceTypeParts(values = {}) {
+  const info = sourceTypeInfo(state.ui.sourceForm.type);
+  $("source-fields").innerHTML = (info?.fields || []).map((f) => {
+    const id = `source-cfg-${f.name}`;
+    const value = values[f.name] ?? "";
+    const label = `<label for="${id}">${escapeHtml(f.label)}${f.required ? "" : ` <span class="muted">(optional)</span>`}</label>`;
+    const input = f.kind === "select"
+      ? `<select id="${id}" data-cfg="${escapeHtml(f.name)}" data-kind="select">${(f.options || []).map((o) => `<option value="${escapeHtml(o.value)}" ${String(value) === o.value ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}</select>`
+      : `<input type="${f.kind === "number" ? "number" : f.kind === "url" ? "url" : "text"}" id="${id}" data-cfg="${escapeHtml(f.name)}" data-kind="${escapeHtml(f.kind)}" data-label="${escapeHtml(f.label)}" ${f.required ? "data-required" : ""}
+          value="${escapeHtml(value)}" ${f.maxLength ? `maxlength="${f.maxLength}"` : ""} ${f.min != null ? `min="${f.min}"` : ""} ${f.max != null ? `max="${f.max}"` : ""}
+          placeholder="${escapeHtml(f.placeholder || "")}" autocomplete="off" />`;
+    return `<div class="field">${label}${input}${f.help ? `<span class="field-hint">${escapeHtml(f.help)}</span>` : ""}</div>`;
+  }).join("");
+  $("source-preview-wrap").classList.toggle("hidden", !info?.hasPreview);
+  $("source-preview").innerHTML = "";
+  $("source-interval-field").classList.toggle("hidden", info?.mode !== "pull");
+}
+
+function readSourceConfig() {
+  const config = {};
+  $("source-fields").querySelectorAll("[data-cfg]").forEach((el) => {
+    const raw = el.value.trim();
+    if (raw === "") return;
+    config[el.dataset.cfg] = el.dataset.kind === "number" ? Number(raw) : raw;
+  });
+  return config;
+}
+
+function sourceAudienceRows() {
+  const rows = composeRecipients();
+  const known = new Set(rows.map((r) => r.email));
+  // picked earlier but no longer allowed: keep visible so the admin can remove them
+  const extra = [...state.ui.sourceForm.selected].filter((e) => !known.has(e))
+    .map((email) => ({ email, name: email.split("@")[0], student: null, onRoster: true, notAllowed: true }));
+  return [...rows, ...extra];
+}
+function sourceAudienceFiltered() {
+  const q = lower(state.ui.sourceForm.q);
+  return sourceAudienceRows().filter((r) => !q || r.email.includes(q) || lower(r.name).includes(q));
+}
+function renderSourceAudience() {
+  const f = state.ui.sourceForm;
+  const allowedCount = composeRecipients().length;
+  $("source-audience-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.v === f.mode));
+  $("source-audience-hint").textContent = f.mode === "all"
+    ? `Everyone on the allowed recipients list (${fmtInt(allowedCount)} now), including students allowed later.`
+    : "Only the students you pick. Anyone later removed from the allowed recipients list stops receiving.";
+  $("source-audience-picker").classList.toggle("hidden", f.mode !== "list");
+  if (f.mode !== "list") return;
+  const rows = sourceAudienceFiltered();
+  $("source-count").textContent = `${fmtInt(f.selected.size)} selected`;
+  $("source-list").innerHTML = rows.length ? rows.map((r) => `
+    <label class="pick-row">
+      <input type="checkbox" data-email="${escapeHtml(r.email)}" ${f.selected.has(r.email) ? "checked" : ""} aria-label="${escapeHtml(r.email)}" />
+      <div class="person">${avatarHtml(r.student || { email: r.email }, 28)}<div class="person-text"><strong>${escapeHtml(r.name)}</strong><span>${escapeHtml(r.email)}</span></div></div>
+      <span class="pick-flags">${r.notAllowed ? `<span class="pill pill-warning">Not allowed now</span>` : ""}${r.student || r.notAllowed ? "" : `<span class="pill pill-muted">Not signed up</span>`}</span>
+    </label>`).join("")
+    : `<div class="empty" style="padding:14px;">${allowedCount ? "No students match your search." : "No students can receive messages yet."}</div>`;
+}
+
+$("source-type").addEventListener("change", (e) => { state.ui.sourceForm.type = e.target.value; renderSourceTypeParts({}); });
+$("source-fields").addEventListener("input", () => { $("source-preview").innerHTML = ""; });
+$("source-audience-mode").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  state.ui.sourceForm.mode = b.dataset.v;
+  renderSourceAudience();
+});
+$("source-q").addEventListener("input", (e) => { state.ui.sourceForm.q = e.target.value; renderSourceAudience(); });
+$("source-list").addEventListener("change", (e) => {
+  const box = e.target.closest("input[data-email]");
+  if (!box) return;
+  box.checked ? state.ui.sourceForm.selected.add(box.dataset.email) : state.ui.sourceForm.selected.delete(box.dataset.email);
+  renderSourceAudience();
+});
+$("source-all").addEventListener("click", () => { sourceAudienceFiltered().forEach((r) => state.ui.sourceForm.selected.add(r.email)); renderSourceAudience(); });
+$("source-none").addEventListener("click", () => { sourceAudienceFiltered().forEach((r) => state.ui.sourceForm.selected.delete(r.email)); renderSourceAudience(); });
+
+$("source-preview-btn").addEventListener("click", () => {
+  const out = $("source-preview");
+  withBusy($("source-preview-btn"), async () => {
+    try {
+      const res = await api("/message-sources/preview", { method: "POST", body: { type: state.ui.sourceForm.type, config: readSourceConfig() } });
+      const p = res.data || { title: "", items: [] };
+      out.innerHTML = `<div class="panel-title" style="margin-bottom:6px;">${escapeHtml(p.title || "Feed")} · latest ${plural(p.items.length, "item")}</div>
+        <div class="preview-list">${p.items.length ? p.items.map((it) => `
+          <div class="preview-item"><strong>${escapeHtml(it.title)}</strong> <span class="muted" style="font-size:11px;">${it.date ? fmtDateTime(unixToMs(it.date)) : "no date"}</span>
+            ${it.excerpt ? `<p>${escapeHtml(it.excerpt)}</p>` : ""}</div>`).join("") : `<div class="empty" style="padding:10px;">The feed has no items yet.</div>`}</div>`;
+    } catch (ex) {
+      out.innerHTML = errorNote(sourceErrorText(ex, "preview a message source"));
+    }
+  });
+});
+
+$("source-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = state.ui.sourceForm;
+  const err = $("source-error");
+  const info = sourceTypeInfo(f.type);
+  const name = $("source-name").value.trim();
+  if (!name) { err.textContent = "Give the source a name."; $("source-name").focus(); return; }
+  const missing = [...$("source-fields").querySelectorAll("[data-required]")].find((el) => !el.value.trim());
+  if (missing) { err.textContent = `${missing.dataset.label} is required.`; missing.focus(); return; }
+  const interval = Number($("source-interval").value);
+  if (info?.mode === "pull" && (!Number.isInteger(interval) || interval < 5 || interval > 1440)) {
+    err.textContent = "Check every 5 to 1440 minutes."; $("source-interval").focus(); return;
+  }
+  if (f.mode === "list" && !f.selected.size) { err.textContent = "Pick at least one student, or send to all allowed recipients."; return; }
+  err.textContent = "";
+
+  const body = {
+    name,
+    config: readSourceConfig(),
+    audience: { mode: f.mode, recipients: f.mode === "list" ? [...f.selected] : [] },
+    ...(info?.mode === "pull" ? { pollIntervalMinutes: interval } : {}),
+  };
+  withBusy($("source-submit"), async () => {
+    try {
+      const res = f.id
+        ? await api(`/message-sources/${f.id}`, { method: "PATCH", body })
+        : await api("/message-sources", { method: "POST", body: { ...body, instituteId: state.institute._id, type: f.type } });
+      const notAllowed = res.data?.notAllowedRecipients || [];
+      upsertSource(res.data);
+      $("source-dialog").close();
+      const savedText = f.id ? `Saved ${name}.` : `Added ${name}. It stays disabled until you Test it and switch it on.`;
+      toast(`${savedText}${notAllowed.length ? ` ${plural(notAllowed.length, "picked address", "picked addresses")} ${notAllowed.length === 1 ? "is" : "are"} not on the allowed recipients list and won't receive anything: ${notAllowed.join(", ")}.` : ""}`,
+        notAllowed.length ? "pending" : "success", 7000);
+      if (currentRoute() === "messages") renderMessages();
+    } catch (ex) {
+      err.textContent = sourceErrorText(ex, "manage message sources");
+    }
+  });
+});
 
 /* =====================================================================
    STAFF
@@ -2713,6 +3498,8 @@ function renderBackend() {
         <li>Institute details, roster and whitelists via <span class="mono">/institutes/find</span> and <span class="mono">/institutes/update</span>. The Config page edits both whitelists in bulk.</li>
         <li>Staff active/inactive via <span class="mono">allowedSenders</span>; student active/inactive via <span class="mono">allowedRecipients</span>. These match how the email webhook filters senders and recipients.</li>
         <li>Message counts via <span class="mono">/email2messages/all-by-student/:id</span>; analytics via <span class="mono">/events/all-by-student/:id</span>.</li>
+        <li>Posting messages from the Messages page via <span class="mono">POST /email2messages/admin/send</span> (same sender/recipient whitelist as the email webhook).</li>
+        <li>Message sources (RSS feeds) on Messages › Sources via <span class="mono">GET /message-sources/types</span>, <span class="mono">GET|POST /message-sources</span>, <span class="mono">PATCH|DELETE /message-sources/:id</span>, <span class="mono">POST /message-sources/preview</span>, <span class="mono">POST /message-sources/:id/test</span> and <span class="mono">POST /message-sources/:id/poll</span>. New sources start disabled; enabling one tests it first. Feed items go to the allowed recipients only.</li>
         <li>Staff login create/edit/delete via <span class="mono">/admins/signup|update|delete</span> (super_admin only).</li>
       </ul>
     </div>`;
@@ -3002,16 +3789,46 @@ function buildDemo() {
   });
 
   const subjects = ["Reminder: field trip forms due Friday", "Midterm study schedule", "Library hours extended", "Tutoring sign-ups open", "Weekly check-in", "Club fair this Thursday", "Progress reports posted", "Wellness week activities", "Schedule change for Monday", "College info night"];
+  const bodies = ["Please check the details in your planner and ask me if anything is unclear.", "Reply to this message or stop by the office if you have questions.", "Add this to your Dash calendar so you get a reminder.", "Details are on the school site; see you there."];
   const messages = [];
   const senderPool = institute.allowedSenders;
   for (let i = 0; i < 74; i++) {
     const ts = nowS - Math.floor(rnd() * 84 * 86400);
     const count = 3 + Math.floor(rnd() * 14);
     const rec = uniq(Array.from({ length: count }, () => pick(institute.allowedRecipients)));
-    messages.push({ _id: oid(), senderEmail: pick(senderPool.slice(0, 5).concat(senderPool[1], senderPool[2])), recipients: rec, subject: pick(subjects), timestamp: ts, createdAt: ts });
+    const seenBy = rec.filter(() => rnd() > 0.35);
+    const subject = pick(subjects);
+    messages.push({ _id: oid(), senderEmail: pick(senderPool.slice(0, 5).concat(senderPool[1], senderPool[2])), recipients: rec, seenBy, subject,
+      textBody: `Hi everyone,\n\n${subject}. ${pick(bodies)}\n\nThanks!`, source: rnd() > 0.85 ? "admin" : "email", timestamp: ts, createdAt: ts });
   }
 
-  Object.assign(DEMO, { ready: true, admin, admins, students, institutes: [institute, other], events, messages });
+  // message sources (RSS) and the messages they delivered
+  const newsSource = { _id: oid(), instituteId: institute._id, type: "rss", name: "Northfield news", isActive: true,
+    config: { url: "https://news.northfield.example.edu/feed.xml" }, audience: { mode: "all", recipients: [] }, pollIntervalMinutes: 15,
+    nextRunAt: nowS + 600, lastRunAt: nowS - 300, lastError: null, consecutiveFailures: 0, inactiveReason: null,
+    lastTestedAt: nowS - 40 * 86400, lastTestResult: { ok: true, code: null, reason: null, testedAt: nowS - 40 * 86400 },
+    createdBy: admin._id, createdAt: nowS - 40 * 86400, updatedAt: nowS - 300 };
+  const alertsSource = { _id: oid(), instituteId: institute._id, type: "rss", name: "District alerts", isActive: true,
+    config: { url: "https://alerts.district.example.org/rss" }, audience: { mode: "list", recipients: institute.allowedRecipients.slice(0, 8) }, pollIntervalMinutes: 30,
+    nextRunAt: nowS + 3600, lastRunAt: nowS - 1800, lastError: "The feed's server had an error (HTTP 503); try again later", consecutiveFailures: 2, inactiveReason: null,
+    lastTestedAt: nowS - 12 * 86400, lastTestResult: { ok: true, code: null, reason: null, testedAt: nowS - 12 * 86400 },
+    createdBy: admin._id, createdAt: nowS - 12 * 86400, updatedAt: nowS - 1800 };
+  // added but never enabled: its link has expired, so the test fails
+  const lmsSource = { _id: oid(), instituteId: institute._id, type: "rss", name: "LMS announcements", isActive: false,
+    config: { url: "https://lms.northfield.example.edu/feeds/announcements/expired_token.atom" }, audience: { mode: "all", recipients: [] }, pollIntervalMinutes: 15,
+    nextRunAt: nowS, lastRunAt: null, lastError: null, consecutiveFailures: 0, inactiveReason: "Not tested yet",
+    lastTestedAt: nowS - 3600, lastTestResult: { ok: false, code: "invalid_or_expired", reason: "The feed link is invalid or has expired (the server answered HTTP 400)", testedAt: nowS - 3600 },
+    createdBy: admin._id, createdAt: nowS - 2 * 86400, updatedAt: nowS - 3600 };
+  const newsTitles = ["Robotics team heads to state finals", "Spring musical auditions open", "New study rooms in the library", "Snow day policy update", "Senior photo schedule", "Science fair winners announced"];
+  newsTitles.forEach((title, i) => {
+    const ts = nowS - (i * 5 + 1) * 86400;
+    const rec = newsSource.audience.mode === "all" ? institute.allowedRecipients.slice() : newsSource.audience.recipients.slice();
+    messages.push({ _id: oid(), from: "Northfield Academy News", senderEmail: null, recipients: rec, seenBy: rec.filter(() => rnd() > 0.5),
+      subject: title, textBody: `${title}. Read the full story on the school site.`, link: `https://news.northfield.example.edu/posts/${i + 1}`,
+      source: "rss", sourceId: newsSource._id, externalId: `post-${i + 1}`, timestamp: ts, createdAt: ts });
+  });
+
+  Object.assign(DEMO, { ready: true, admin, admins, students, institutes: [institute, other], events, messages, messageSources: [newsSource, alertsSource, lmsSource] });
 }
 
 async function mockApi(path, method, body, pendingKey) {
@@ -3048,8 +3865,179 @@ async function mockApi(path, method, body, pendingKey) {
     const s = DEMO.students.find((x) => x._id === m[1]);
     return ok(DEMO.messages.filter((msg) => msg.recipients.includes(s?.email)).sort((a, b) => b.timestamp - a.timestamp));
   }
+  if (p === "/email2messages/admin/send" && method === "POST") {
+    // mirrors the server: sender must be whitelisted, recipients filtered to allowedRecipients
+    const inst = DEMO.institutes.find((i) => i._id === body.instituteId);
+    if (!inst) throw new ApiError("Not found", 404);
+    const sender = lower(body.senderEmail);
+    if (!(inst.allowedSenders || []).map(lower).includes(sender)) throw new ApiError("Sender is not on this institute's allowed senders list", 403);
+    const allowed = new Set((inst.allowedRecipients || []).map(lower));
+    const requested = uniq((body.recipients || []).map(lower).filter(Boolean));
+    const recipients = requested.filter((r) => allowed.has(r));
+    if (!recipients.length) throw new ApiError("None of the recipients are on this institute's allowed recipients list", 400);
+    const ts = Math.floor(Date.now() / 1000);
+    const msg = { _id: String(Date.now()), from: sender, senderEmail: sender, recipients, cc: [], seenBy: [], subject: body.subject, textBody: body.body,
+      source: "admin", createdBy: DEMO.admin._id, attachmentCount: 0, timestamp: ts, createdAt: ts, updatedAt: ts };
+    DEMO.messages.push(msg);
+    return ok({ ...msg, skippedRecipients: requested.filter((r) => !allowed.has(r)) });
+  }
+  if (p.startsWith("/message-sources")) return mockMessageSources(p, path, method, body || {});
   if (p === "/upload") throw new ApiError("Uploads are disabled in sample mode", 400);
   return notFound();
+}
+
+/* Demo implementation of /message-sources (same rules and messages as the server). */
+const DEMO_SOURCE_TYPES = [
+  { type: "email", label: "Email", mode: "push", configurable: false, hasPreview: false, fields: [] },
+  { type: "admin", label: "Admin", mode: "push", configurable: false, hasPreview: false, fields: [] },
+  { type: "rss", label: "RSS feed", mode: "pull", configurable: true, hasPreview: true,
+    fields: [{ name: "url", label: "Feed URL", kind: "url", required: true, placeholder: "https://example.com/feed.xml", help: "An RSS 2.0 or Atom feed. The source is saved disabled; test it, then enable it. New items are sent to the source's audience.", maxLength: 2048 }] },
+];
+/** Config format only (create and edit never fetch). */
+function demoFeedConfig(config) {
+  const url = String(config?.url || "").trim();
+  if (!url) throw new ApiError("config.url: Feed URL is required", 400);
+  let u;
+  try { u = new URL(url); } catch { throw new ApiError("config.url: Feed URL must be an http(s) URL", 400); }
+  if (!/^https?:$/.test(u.protocol)) throw new ApiError("config.url: Feed URL must be an http(s) URL", 400);
+  return { url };
+}
+/** Demo "fetch": URLs mentioning broken/expired, login, missing, not-a-feed or .html, or a private host fail with the server's codes. */
+function demoFeedFailure(url) {
+  const host = new URL(url).hostname;
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(host)) return { code: "not_allowed", reason: "url: URL is not allowed" };
+  if (/broken|expired/i.test(url)) return { code: "invalid_or_expired", reason: "The feed link is invalid or has expired (the server answered HTTP 400)" };
+  if (/login|private/i.test(url)) return { code: "requires_login", reason: "The feed is not publicly accessible; it redirects to a login page" };
+  if (/missing|404/i.test(url)) return { code: "not_found", reason: "The feed was not found (HTTP 404); check the URL" };
+  if (/not-?a-?feed|\.html?$/i.test(url)) return { code: "not_a_feed", reason: "The URL is not an RSS or Atom feed" };
+  return null;
+}
+function demoFeedTest(config) {
+  const testedAt = Math.floor(Date.now() / 1000);
+  const { url } = demoFeedConfig(config);
+  const failure = demoFeedFailure(url);
+  if (failure) return { ok: false, ...failure, testedAt, preview: null };
+  return { ok: true, code: null, reason: null, testedAt, preview: demoFeedPreview(config) };
+}
+function demoFeedPreview(config) {
+  const { url } = demoFeedConfig(config);
+  const failure = demoFeedFailure(url);
+  if (failure) throw new ApiError(failure.reason, 400);
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const now = Math.floor(Date.now() / 1000);
+  const titles = ["Weekly roundup", "Upcoming events", "Schedule change", "Volunteer opportunities", "Reminder from the office"];
+  return { title: `${host} feed`, items: titles.map((t, i) => ({ title: t, link: `${url.replace(/\/[^/]*$/, "")}/posts/${i + 1}`, date: now - i * 86400 * 2, excerpt: `${t} from ${host}. Sample item shown in demo mode.` })) };
+}
+function demoAudience(body) {
+  const a = body.audience || { mode: "all", recipients: [] };
+  if (!["all", "list"].includes(a.mode)) throw new ApiError("audience.mode: Invalid option", 400);
+  const recipients = uniq((a.recipients || []).map(lower).filter(Boolean));
+  if (a.mode === "list" && !recipients.length) throw new ApiError("audience.recipients: A list audience needs at least one recipient", 400);
+  return { mode: a.mode, recipients };
+}
+function demoInterval(v) {
+  if (v === undefined) return undefined;
+  if (!Number.isInteger(v) || v < 5 || v > 1440) throw new ApiError("pollIntervalMinutes: must be a whole number from 5 to 1440", 400);
+  return v;
+}
+function demoPublicSource(src) {
+  const inst = DEMO.institutes.find((i) => i._id === src.instituteId);
+  const allowed = new Set((inst?.allowedRecipients || []).map(lower));
+  return { ...src, inactiveReason: src.isActive ? null : (src.inactiveReason || src.lastError || "Disabled by an admin"),
+    lastTestedAt: src.lastTestedAt ?? null, lastTestResult: src.lastTestResult ?? null,
+    status: !src.isActive ? "disabled" : src.lastError ? "failing" : "active",
+    deliveredCount: DEMO.messages.filter((m) => m.sourceId === src._id).length,
+    notAllowedRecipients: src.audience.mode === "list" ? src.audience.recipients.filter((r) => !allowed.has(r)) : [] };
+}
+function mockMessageSources(p, path, method, body) {
+  const ok = (data) => ({ success: true, data });
+  const now = Math.floor(Date.now() / 1000);
+  const list = DEMO.messageSources;
+  let m;
+  if (p === "/message-sources/types") return ok(DEMO_SOURCE_TYPES);
+  if (p === "/message-sources/preview" && method === "POST") {
+    const t = DEMO_SOURCE_TYPES.find((x) => x.type === body.type && x.configurable);
+    if (!t) throw new ApiError("type: Unknown source type, or one admins cannot create", 400);
+    return ok(demoFeedPreview(body.config));
+  }
+  if (p === "/message-sources" && method === "GET") {
+    const instId = new URLSearchParams(path.split("?")[1] || "").get("instituteId");
+    if (!instId) throw new ApiError("instituteId: instituteId is required", 400);
+    return ok(list.filter((s) => s.instituteId === instId).sort((a, b) => b.createdAt - a.createdAt).map(demoPublicSource));
+  }
+  if (p === "/message-sources" && method === "POST") {
+    if (!DEMO_SOURCE_TYPES.some((x) => x.type === body.type && x.configurable)) throw new ApiError("type: Unknown source type, or one admins cannot create", 400);
+    if (!DEMO.institutes.some((i) => i._id === body.instituteId)) throw new ApiError("Not found!", 404);
+    const name = String(body.name || "").trim();
+    if (!name || name.length > 100) throw new ApiError("name: Name is required", 400);
+    const src = { _id: String(Date.now()), instituteId: body.instituteId, type: body.type, name, isActive: false, inactiveReason: "Not tested yet",
+      config: demoFeedConfig(body.config), audience: demoAudience(body), pollIntervalMinutes: demoInterval(body.pollIntervalMinutes) ?? 15, nextRunAt: now, lastRunAt: null,
+      lastError: null, consecutiveFailures: 0, lastTestedAt: null, lastTestResult: null, createdBy: DEMO.admin._id, createdAt: now, updatedAt: now };
+    list.push(src);
+    return ok(demoPublicSource(src));
+  }
+  if ((m = p.match(/^\/message-sources\/(\w+)(\/poll|\/test)?$/))) {
+    const src = list.find((s) => s._id === m[1]);
+    if (!src) throw new ApiError("Not found!", 404);
+    const recordTest = (out) => {
+      src.lastTestedAt = out.testedAt;
+      src.lastTestResult = { ok: out.ok, code: out.code, reason: out.reason, testedAt: out.testedAt };
+      return out;
+    };
+    if (m[2] === "/test" && method === "POST") return ok(recordTest(demoFeedTest(src.config)));
+    if (m[2] === "/poll" && method === "POST") {
+      if (!src.isActive) throw new ApiError(`This source is disabled: ${demoPublicSource(src).inactiveReason}`, 400);
+      // a demo poll delivers 0–2 new items; feeds whose URL mentions "down" fail
+      if (/down|fail/i.test(src.config.url)) {
+        src.consecutiveFailures += 1; src.lastRunAt = now; src.lastError = "The feed's server had an error (HTTP 503); try again later";
+        if (src.consecutiveFailures >= 5) {
+          src.isActive = false;
+          src.lastError = src.inactiveReason = `Disabled after 5 consecutive failures. Last error: The feed's server had an error (HTTP 503); try again later`;
+        }
+        return ok({ ok: false, delivered: 0, duplicates: 0, notModified: false, error: src.lastError, disabled: !src.isActive });
+      }
+      const inst = DEMO.institutes.find((i) => i._id === src.instituteId);
+      const allowed = (inst?.allowedRecipients || []).map(lower);
+      const recipients = src.audience.mode === "list" ? src.audience.recipients.filter((r) => allowed.includes(r)) : allowed;
+      const n = recipients.length ? Math.floor(Math.random() * 3) : 0;
+      for (let i = 0; i < n; i++) {
+        const id = `${Date.now()}${i}`;
+        DEMO.messages.push({ _id: id, from: `${src.name}`, senderEmail: null, recipients, seenBy: [], subject: `${src.name}: new post ${new Date().toLocaleTimeString()}`,
+          textBody: "A new item from the feed (demo).", link: src.config.url, source: src.type, sourceId: src._id, externalId: id, timestamp: now, createdAt: now });
+      }
+      Object.assign(src, { lastRunAt: now, nextRunAt: now + src.pollIntervalMinutes * 60, lastError: null, consecutiveFailures: 0 });
+      return ok({ ok: true, delivered: n, duplicates: 0, notModified: n === 0, error: null, disabled: false });
+    }
+    if (method === "DELETE") { DEMO.messageSources = list.filter((s) => s !== src); return ok({ message: "Message source deleted" }); }
+    if (method === "PATCH") {
+      if (!Object.keys(body).length) throw new ApiError("Nothing to update", 400);
+      const enabling = body.isActive === true && !src.isActive;
+      const disabling = body.isActive === false && src.isActive;
+      const activeAfter = body.isActive ?? src.isActive;
+      let reason;
+      if (body.inactiveReason !== undefined) {
+        if (activeAfter) throw new ApiError("inactiveReason can only be given when disabling a source", 400);
+        reason = String(body.inactiveReason).trim();
+        if (!reason || reason.length > 300) throw new ApiError("inactiveReason: must be 1 to 300 characters", 400);
+      }
+      const nextConfig = body.config !== undefined ? demoFeedConfig(body.config) : null;
+      const configChanged = Boolean(nextConfig && nextConfig.url !== src.config.url);
+      if (enabling || (configChanged && activeAfter)) {
+        const out = recordTest(demoFeedTest(configChanged ? nextConfig : src.config));
+        if (!out.ok) throw new ApiError(out.reason, 400);
+      }
+      if (body.name !== undefined) { const n = String(body.name).trim(); if (!n) throw new ApiError("name: Name is required", 400); src.name = n; }
+      if (configChanged) src.config = nextConfig;
+      if (body.audience !== undefined) src.audience = demoAudience(body);
+      if (body.pollIntervalMinutes !== undefined) src.pollIntervalMinutes = demoInterval(body.pollIntervalMinutes);
+      if (enabling) Object.assign(src, { isActive: true, inactiveReason: null, consecutiveFailures: 0, lastError: null, nextRunAt: now });
+      else if (disabling) Object.assign(src, { isActive: false, inactiveReason: reason || "Disabled by an admin" });
+      else if (reason) src.inactiveReason = reason;
+      src.updatedAt = now;
+      return ok(demoPublicSource(src));
+    }
+  }
+  throw new ApiError("Route not found", 404);
 }
 
 /* ---------------------------------------------------------------------
